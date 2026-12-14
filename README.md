@@ -53,6 +53,9 @@ hPanel → Avançado → Git antes do merge, e reativar depois.
 
 - Google Ads `AW-18124116382` + evento de conversão nos cliques de WhatsApp
   (sem `value` fixo)
+- Em `lp-moveis-planejados` e `lp-cozinhas-planejadas`: uma conversão por
+  visita e código de origem no fim da mensagem do WhatsApp (`G-` = anúncio do
+  Google, `S-` = site sem anúncio)
 - WhatsApp (43) 99663-6876 nos CTAs, com mensagem pré-preenchida por contexto
 - SEO: title, description, canonical, Open Graph, viewport, um único H1
 - JSON-LD LocalBusiness
