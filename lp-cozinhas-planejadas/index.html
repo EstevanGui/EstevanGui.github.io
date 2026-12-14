@@ -51,11 +51,11 @@ img{display:block}
   .only-desktop{display:none !important}
   .pad-sticky{padding-bottom:88px}
 }
-.video-topo{position:relative;aspect-ratio:4/5;border-radius:3px;overflow:hidden;background:#E9E4DC}
+.video-topo{position:relative;aspect-ratio:464/832;width:100%;max-width:420px;margin:0 auto;border-radius:3px;overflow:hidden;background:#E9E4DC}
 .video-topo img,.video-topo video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .video-topo video{opacity:0;transition:opacity .4s}
 .video-topo.tocando video{opacity:1}
-.video-botoes{position:absolute;left:12px;bottom:12px;display:flex;gap:8px}
+.video-botoes{position:absolute;left:12px;bottom:12px}
 .video-botoes button{min-height:44px;padding:0 16px;font:500 14px 'Archivo',system-ui,sans-serif;color:#FFFFFF;background:rgba(26,26,24,0.78);border:0;border-radius:2px;cursor:pointer}
 .video-botoes button:focus-visible{outline:2px solid #FFFFFF;outline-offset:-4px}
 .escolha{margin-bottom:22px}
@@ -118,13 +118,12 @@ img{display:block}
       <div>
         <div class="video-topo" id="video-topo">
           <picture>
-            <source type="image/webp" srcset="assets/cozinha-planejada-video-capa.webp">
-            <img src="assets/cozinha-planejada-video-capa.jpg" alt="Cozinha planejada com armários em MDF claro, bancada de granito, cooktop e aéreos" width="464" height="832" fetchpriority="high">
+            <source type="image/webp" srcset="assets/cozinha-planejada-video-capa-2.webp">
+            <img src="assets/cozinha-planejada-video-capa-2.jpg" alt="Cozinha planejada com armários em MDF claro, bancada de granito, cooktop e aéreos" width="464" height="832" fetchpriority="high">
           </picture>
-          <video muted loop playsinline preload="none" data-src="assets/cozinha-planejada-video.mp4" aria-label="Vídeo da cozinha planejada: armários, gaveta e porta abrindo"></video>
+          <video muted loop playsinline preload="none" data-src="assets/cozinha-planejada-video-completo.mp4" aria-label="Vídeo de cozinha e banheiro planejados: armários, gavetas e portas"></video>
           <div class="video-botoes">
             <button type="button" id="video-som">Ativar som</button>
-            <button type="button" id="video-pausa" hidden>Pausar</button>
           </div>
         </div>
       </div>
@@ -634,38 +633,75 @@ function trackWa(e) {
 function trackView() {
   if (typeof window.gtag === 'function') window.gtag('event', 'view_projects', { 'event_category': 'engagement', 'event_label': 'cta_ver_projetos' });
 }
-// Vídeo do topo: a capa aparece na hora; o vídeo só baixa depois da página pronta e quando está na tela
+// Vídeo do topo: a capa aparece na hora; o vídeo só baixa depois da página pronta e quando está na tela.
+// O som começa desligado (regra dos navegadores) e vai baixando conforme o vídeo sai da tela.
 (function () {
-  var caixa = document.getElementById('video-topo'), v = caixa.querySelector('video');
-  var som = document.getElementById('video-som'), pausa = document.getElementById('video-pausa');
-  var parado = false, rede = navigator.connection || {};
+  var caixa = document.getElementById('video-topo'), v = caixa.querySelector('video'), som = document.getElementById('video-som');
+  var rede = navigator.connection || {}, noVideo = false, volumeDireto = true, ctx, ganho, atual = 1, quadro = 0;
   var poupar = rede.saveData || /2g/.test(rede.effectiveType || '') || matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // No iPhone a página não consegue mudar o volume do vídeo; nesse caso o som passa pelo Web Audio
+  v.volume = 0.5;
+  setTimeout(function () { volumeDireto = Math.abs(v.volume - 0.5) < 0.01; v.volume = 1; }, 50);
+  function prepararSom() {
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (volumeDireto || !AC) return;
+    if (!ctx) {
+      ctx = new AC();
+      ganho = ctx.createGain();
+      ctx.createMediaElementSource(v).connect(ganho);
+      ganho.connect(ctx.destination);
+    }
+    if (ctx.state !== 'running') ctx.resume();
+  }
   function tocar() {
     if (!v.getAttribute('src')) v.src = v.dataset.src;
     var p = v.play();
     if (p) p.catch(function () {});
   }
-  function textoSom() { som.textContent = v.muted ? 'Ativar som' : 'Tirar som'; }
-  v.addEventListener('playing', function () { caixa.classList.add('tocando'); pausa.hidden = false; });
-  v.addEventListener('play', function () { pausa.textContent = 'Pausar'; });
-  v.addEventListener('pause', function () { pausa.textContent = 'Continuar'; });
-  v.addEventListener('volumechange', textoSom);
+  // 1 com o vídeo quase todo na tela, 0 quando ele sai
+  function alvo() {
+    var r = caixa.getBoundingClientRect(), alto = window.innerHeight;
+    var visivel = Math.max(0, Math.min(r.bottom, alto) - Math.max(r.top, 0)) / Math.min(r.height, alto);
+    var x = Math.max(0, Math.min(1, (visivel - 0.05) / 0.75));
+    return x * x;
+  }
+  function ajustar() {
+    quadro = 0;
+    var a = alvo();
+    atual = Math.abs(a - atual) < 0.01 ? a : atual + (a - atual) * 0.15;
+    if (ganho) ganho.gain.value = atual; else v.volume = atual;
+    if (atual === 0 && !noVideo) v.pause();
+    else if (atual !== a) pedir();
+  }
+  function pedir() { if (!quadro && !v.muted) quadro = requestAnimationFrame(ajustar); }
+
+  v.addEventListener('playing', function () { caixa.classList.add('tocando'); });
   som.addEventListener('click', function () {
     v.muted = !v.muted;
-    parado = false;
-    if (!v.muted && v.readyState) v.currentTime = 0;
+    som.textContent = v.muted ? 'Ativar som' : 'Tirar som';
+    if (!v.muted) {
+      prepararSom();
+      if (v.readyState) v.currentTime = 0;
+      atual = 0;
+      pedir();
+    }
     tocar();
   });
-  pausa.addEventListener('click', function () {
-    parado = !v.paused;
-    if (parado) v.pause(); else tocar();
+  window.addEventListener('scroll', pedir, { passive: true });
+  window.addEventListener('resize', pedir);
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) v.pause();
+    else if (noVideo && v.getAttribute('src')) { if (ctx && !v.muted) ctx.resume(); tocar(); }
   });
   function observar() {
     new IntersectionObserver(function (itens) {
-      var visivel = itens[0].isIntersecting;
-      if (!visivel) { if (!v.paused) v.pause(); }
-      else if (!parado && (!poupar || v.getAttribute('src'))) tocar();
-    }, { threshold: 0.25 }).observe(caixa);
+      var i = itens[itens.length - 1], carregado = v.getAttribute('src');
+      noVideo = i.isIntersecting;
+      if (noVideo && (carregado || (!poupar && i.intersectionRatio >= 0.25))) { tocar(); pedir(); }
+      else if (!noVideo && v.muted) v.pause();
+      else pedir();
+    }, { threshold: [0, 0.25] }).observe(caixa);
   }
   if (document.readyState === 'complete') observar(); else window.addEventListener('load', observar);
 })();
