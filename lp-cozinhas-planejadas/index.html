@@ -57,7 +57,7 @@ img{display:block}
 .video-topo.tocando video{opacity:1}
 .video-botoes{position:absolute;left:12px;right:12px;top:12px;display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 #video-dica{font-size:13px;line-height:1.3;color:#1A1A18;background:rgba(250,248,245,0.88);padding:7px 11px;border-radius:2px;opacity:0;visibility:hidden;transition:opacity .6s,visibility .6s}
-.com-som #video-dica{opacity:1;visibility:visible}
+.com-som #video-dica,.espera-toque #video-dica{opacity:1;visibility:visible}
 .com-som.ja-rolou #video-dica{opacity:0;visibility:hidden}
 .video-botoes button{min-height:44px;padding:0 16px;font:500 14px 'Archivo',system-ui,sans-serif;color:#FFFFFF;background:rgba(26,26,24,0.78);border:0;border-radius:2px;cursor:pointer}
 .video-botoes button:focus-visible{outline:2px solid #FFFFFF;outline-offset:-4px}
@@ -641,9 +641,9 @@ function trackView() {
 // Tenta tocar com som. Se o navegador bloquear, toca mudo e liga o som no primeiro toque da pessoa na página.
 // O volume baixa conforme o vídeo sai da tela.
 (function () {
-  var caixa = document.getElementById('video-topo'), v = caixa.querySelector('video'), som = document.getElementById('video-som');
+  var caixa = document.getElementById('video-topo'), v = caixa.querySelector('video'), som = document.getElementById('video-som'), dica = document.getElementById('video-dica');
   var rede = navigator.connection || {}, noVideo = false, volumeDireto = true, ctx, ganho, atual = 0, quadro = 0;
-  var desligou = ler('vf_som') === '0', toqueY = 0, ouviu = false;
+  var desligou = ler('vf_som') === '0', toqueY = 0, ouviu = false, ultimo = 0;
   var poupar = rede.saveData || /2g/.test(rede.effectiveType || '') || matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   // No iPhone a página não consegue mudar o volume do vídeo; nesse caso o som passa pelo Web Audio
@@ -674,6 +674,8 @@ function trackView() {
   function mostrarEstado() {
     som.textContent = v.muted ? 'Ativar som' : 'Tirar som';
     caixa.classList.toggle('com-som', !v.muted);
+    caixa.classList.toggle('espera-toque', v.muted && !desligou);
+    if (!desligou) dica.textContent = v.muted ? 'Toque na página para ouvir' : 'Role para baixar o som ↓';
   }
   function ligarSom() {
     v.muted = false;
@@ -683,11 +685,22 @@ function trackView() {
   }
   // Primeiro toque ou tecla em qualquer lugar da página, menos nos botões de WhatsApp
   function primeiroToque(e) {
-    if (desligou || !v.muted || !noVideo || !v.getAttribute('src')) return;
+    var carregado = v.getAttribute('src');
+    if (desligou || (carregado && !v.muted) || (poupar && !carregado)) return;
     if (e.target.closest && e.target.closest('#video-som, a[href*="wa.me/"]')) return;
     if (e.type === 'touchend' && Math.abs(window.scrollY - toqueY) > 10) return;
     if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return;
-    ligarSom();
+    if (noVideo && carregado) { ligarSom(); return; }
+    // Tocou antes de o vídeo aparecer: deixa o som liberado para quando ele entrar na tela
+    v.muted = false;
+    prepararSom();
+    if (!volumeDireto) {
+      // O iPhone só libera o som se o vídeo for iniciado dentro do próprio toque
+      if (!carregado) v.src = v.dataset.src;
+      var p = v.play();
+      if (p) p.catch(function () {});
+      v.pause();
+    }
   }
   document.addEventListener('touchstart', function () { toqueY = window.scrollY; }, { passive: true });
   ['touchend', 'click', 'keydown'].forEach(function (t) { document.addEventListener(t, primeiroToque); });
@@ -698,10 +711,11 @@ function trackView() {
     var x = Math.max(0, Math.min(1, (visivel - 0.05) / 0.75));
     return x * x;
   }
-  function ajustar() {
+  function ajustar(agora) {
+    var a = alvo(), passo = 1 - Math.exp(-(ultimo ? agora - ultimo : 16) / 110);
     quadro = 0;
-    var a = alvo();
-    atual = Math.abs(a - atual) < 0.01 ? a : atual + (a - atual) * 0.15;
+    atual = Math.abs(a - atual) < 0.01 ? a : atual + (a - atual) * passo;
+    ultimo = atual === a ? 0 : agora;
     if (ganho) ganho.gain.value = atual; else v.volume = atual;
     if (atual > 0.6) ouviu = true;
     if (a < 0.5 && ouviu) caixa.classList.add('ja-rolou');
