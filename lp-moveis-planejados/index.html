@@ -51,6 +51,18 @@ img{display:block}
   .only-desktop{display:none !important}
   .pad-sticky{padding-bottom:88px}
 }
+.video-topo{position:relative;aspect-ratio:464/832;width:100%;max-width:420px;margin:0 auto;border-radius:3px;overflow:hidden;background:#E9E4DC}
+.video-topo img,.video-topo video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.video-topo video{opacity:0;transition:opacity .4s}
+.video-topo.tocando video{opacity:1}
+.video-botoes{position:absolute;left:12px;right:12px;top:12px;display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+#video-dica{font-size:13px;line-height:1.3;color:#1A1A18;background:rgba(250,248,245,0.88);padding:7px 11px;border-radius:2px;opacity:0;visibility:hidden;transition:opacity .6s,visibility .6s}
+.com-som #video-dica{opacity:1;visibility:visible}
+#video-som,#video-ativar{display:none}
+.com-som #video-som,.sem-som #video-ativar{display:block}
+.com-som.ja-rolou #video-dica{opacity:0;visibility:hidden}
+.video-botoes button{min-height:44px;padding:0 16px;font:500 14px 'Archivo',system-ui,sans-serif;color:#FFFFFF;background:rgba(26,26,24,0.78);border:0;border-radius:2px;cursor:pointer}
+.video-botoes button:focus-visible{outline:2px solid #FFFFFF;outline-offset:-4px}
 .escolha{margin-bottom:22px}
 .escolha fieldset{border:0;margin-bottom:16px;min-width:0}
 .escolha legend{font-size:14.5px;font-weight:500;color:#1A1A18;margin-bottom:9px}
@@ -109,10 +121,18 @@ img{display:block}
         <p style="font-size:13px;line-height:1.6;color:#6B6862">A mensagem já vai pronta, com o que você marcou. Estimativa sem compromisso.</p>
       </div>
       <div style="position:relative">
-        <picture>
-          <source type="image/webp" srcset="assets/moveis-planejados-hero-cozinha-apartamento-800.webp 800w, assets/moveis-planejados-hero-cozinha-apartamento.webp 1080w" sizes="(max-width:820px) 100vw, 50vw">
-          <img src="assets/moveis-planejados-hero-cozinha-apartamento.jpg" alt="Cozinha planejada de apartamento com armários MDF capuccino fosco, aéreos brancos e nicho em madeira com LED" width="1080" height="1350" fetchpriority="high" style="width:100%;height:auto;aspect-ratio:4/5;object-fit:cover;border-radius:3px">
-        </picture>
+        <div class="video-topo" id="video-topo">
+          <picture>
+            <source type="image/webp" srcset="assets/moveis-planejados-video-capa.webp">
+            <img src="assets/moveis-planejados-video-capa.jpg" alt="Cozinha planejada com armários em MDF claro, bancada de granito, cooktop e aéreos" width="464" height="832" fetchpriority="high">
+          </picture>
+          <video muted loop playsinline preload="none" data-src="assets/moveis-planejados-video.mp4" aria-label="Vídeo de cozinha e banheiro planejados: armários, gavetas e portas"></video>
+          <div class="video-botoes">
+            <button type="button" id="video-ativar">Toque para ativar o som</button>
+            <button type="button" id="video-som">Tirar som</button>
+            <p id="video-dica">Role para baixar o som ↓</p>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -654,6 +674,128 @@ function trackWa(e) {
 function trackView() {
   if (typeof window.gtag === 'function') window.gtag('event', 'view_projects', { 'event_category': 'engagement', 'event_label': 'cta_ver_projetos' });
 }
+// Vídeo do topo: a capa aparece na hora; o vídeo só baixa depois da página pronta e quando está na tela.
+// Tenta tocar com som. Se o navegador bloquear, toca mudo e liga o som no primeiro gesto que ele aceitar,
+// e mostra "Toque para ativar o som" enquanto estiver mudo.
+// O volume baixa conforme o vídeo sai da tela.
+(function () {
+  var caixa = document.getElementById('video-topo'), v = caixa.querySelector('video'), som = document.getElementById('video-som');
+  var rede = navigator.connection || {}, noVideo = false, volumeDireto = true, ctx, ganho, atual = 0, quadro = 0;
+  var desligou = false, ouviu = false, ultimo = 0;
+  var poupar = rede.saveData || /2g/.test(rede.effectiveType || '') || matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // No iPhone a página não consegue mudar o volume do vídeo; nesse caso o som passa pelo Web Audio
+  v.volume = 0.5;
+  setTimeout(function () { volumeDireto = Math.abs(v.volume - 0.5) < 0.01; v.volume = 1; }, 50);
+  function prepararSom() {
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (volumeDireto || !AC) return;
+    if (!ctx) {
+      ctx = new AC();
+      ganho = ctx.createGain();
+      ctx.createMediaElementSource(v).connect(ganho);
+      ganho.connect(ctx.destination);
+    }
+    if (ctx.state !== 'running') ctx.resume();
+  }
+  function tocar() {
+    if (!v.getAttribute('src')) { v.src = v.dataset.src; v.muted = desligou; }
+    var p = v.play();
+    if (p) p.then(mostrarEstado).catch(function (erro) {
+      if (v.muted || erro.name !== 'NotAllowedError') return;
+      v.muted = true;
+      mostrarEstado();
+      v.play().catch(function () {});
+    });
+    pedir();
+  }
+  function mostrarEstado() {
+    caixa.classList.toggle('com-som', !v.muted);
+    caixa.classList.toggle('sem-som', v.muted);
+  }
+  function ligarSom() {
+    v.muted = false;
+    prepararSom();
+    atual = 0;
+    tocar();
+  }
+  function liberado() { return !navigator.userActivation || navigator.userActivation.hasBeenActive; }
+  // Primeiro toque ou tecla em qualquer lugar da página, menos nos botões de WhatsApp
+  function primeiroToque(e) {
+    var carregado = v.getAttribute('src');
+    if (desligou || (carregado && !v.muted) || (poupar && !carregado)) return;
+    if (e.target.closest && e.target.closest('#video-som, #video-ativar, a[href*="wa.me/"]')) return;
+    if (!liberado()) return;
+    if (noVideo && carregado) { ligarSom(); return; }
+    // Tocou antes de o vídeo aparecer: deixa o som liberado para quando ele entrar na tela
+    v.muted = false;
+    prepararSom();
+    if (!volumeDireto) {
+      // O iPhone só libera o som se o vídeo for iniciado dentro do próprio toque
+      if (!carregado) v.src = v.dataset.src;
+      var p = v.play();
+      if (p) p.catch(function () {});
+      v.pause();
+    }
+  }
+  ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'].forEach(function (t) { document.addEventListener(t, primeiroToque, { passive: true }); });
+  // 1 com o vídeo quase todo na tela, 0 quando ele sai
+  function alvo() {
+    var r = caixa.getBoundingClientRect(), alto = window.innerHeight;
+    var visivel = Math.max(0, Math.min(r.bottom, alto) - Math.max(r.top, 0)) / Math.min(r.height, alto);
+    var x = Math.max(0, Math.min(1, (visivel - 0.05) / 0.75));
+    return x * x;
+  }
+  function ajustar(agora) {
+    var a = alvo(), passo = 1 - Math.exp(-(ultimo ? agora - ultimo : 16) / 110);
+    quadro = 0;
+    atual = Math.abs(a - atual) < 0.01 ? a : atual + (a - atual) * passo;
+    ultimo = atual === a ? 0 : agora;
+    if (ganho) ganho.gain.value = atual; else v.volume = atual;
+    if (atual > 0.6) ouviu = true;
+    if (a < 0.5 && ouviu) caixa.classList.add('ja-rolou');
+    if (atual === 0 && !noVideo) v.pause();
+    else if (atual !== a) pedir();
+  }
+  function pedir() { if (!quadro && !v.muted) quadro = requestAnimationFrame(ajustar); }
+
+  v.addEventListener('playing', function () { caixa.classList.add('tocando'); });
+  som.addEventListener('click', function () {
+    desligou = true;
+    v.muted = true;
+    mostrarEstado();
+  });
+  document.getElementById('video-ativar').addEventListener('click', function () {
+    desligou = false;
+    if (v.readyState) v.currentTime = 0;
+    ligarSom();
+  });
+  if (poupar) mostrarEstado();
+  window.addEventListener('scroll', pedir, { passive: true });
+  window.addEventListener('resize', pedir);
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) v.pause();
+    else if (noVideo && v.getAttribute('src')) { if (ctx && !v.muted) ctx.resume(); tocar(); }
+  });
+  function observar() {
+    new IntersectionObserver(function (itens) {
+      var i = itens[itens.length - 1], carregado = v.getAttribute('src');
+      noVideo = i.isIntersecting;
+      if (noVideo && (carregado || (!poupar && i.intersectionRatio >= 0.25))) {
+        if (carregado && v.muted && !desligou && navigator.userActivation && liberado()) ligarSom();
+        else tocar();
+      }
+      else if (!noVideo && v.muted) v.pause();
+      else {
+        pedir();
+        // Garante a pausa mesmo se a página estiver ocupada carregando fotos
+        setTimeout(function () { if (!noVideo) v.pause(); }, 800);
+      }
+    }, { threshold: [0, 0.25] }).observe(caixa);
+  }
+  if (document.readyState === 'complete') observar(); else window.addEventListener('load', observar);
+})();
+
 var openFaq = 0;
 function renderFaqState() {
   document.querySelectorAll('.faq-item').forEach(function(item, idx) {
