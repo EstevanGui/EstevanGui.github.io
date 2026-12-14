@@ -58,8 +58,8 @@ img{display:block}
 .video-botoes{position:absolute;left:12px;right:12px;top:12px;display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 #video-dica{font-size:13px;line-height:1.3;color:#1A1A18;background:rgba(250,248,245,0.88);padding:7px 11px;border-radius:2px;opacity:0;visibility:hidden;transition:opacity .6s,visibility .6s}
 .com-som #video-dica{opacity:1;visibility:visible}
-#video-som{visibility:hidden}
-.com-som #video-som{visibility:visible}
+#video-som,#video-ativar{display:none}
+.com-som #video-som,.sem-som #video-ativar{display:block}
 .com-som.ja-rolou #video-dica{opacity:0;visibility:hidden}
 .video-botoes button{min-height:44px;padding:0 16px;font:500 14px 'Archivo',system-ui,sans-serif;color:#FFFFFF;background:rgba(26,26,24,0.78);border:0;border-radius:2px;cursor:pointer}
 .video-botoes button:focus-visible{outline:2px solid #FFFFFF;outline-offset:-4px}
@@ -128,6 +128,7 @@ img{display:block}
           </picture>
           <video muted loop playsinline preload="none" data-src="assets/cozinha-planejada-video-completo.mp4" aria-label="Vídeo de cozinha e banheiro planejados: armários, gavetas e portas"></video>
           <div class="video-botoes">
+            <button type="button" id="video-ativar">Toque para ativar o som</button>
             <button type="button" id="video-som">Tirar som</button>
             <p id="video-dica">Role para baixar o som ↓</p>
           </div>
@@ -179,7 +180,7 @@ img{display:block}
       <div style="max-width:620px;margin-bottom:clamp(24px,3vw,40px)">
         <span style="font-size:11px;letter-spacing:0.24em;text-transform:uppercase;color:#9E4E2C">Projetos</span>
         <h2 style="font-family:'Instrument Serif',serif;font-weight:400;font-size:clamp(28px,3.6vw,46px);line-height:1.1;letter-spacing:-0.01em;margin:14px 0 14px;text-wrap:balance">Referências de cozinha para inspirar a sua</h2>
-        <p style="font-size:15px;line-height:1.6;color:#77746E;text-wrap:pretty">Composições que mostram combinações de acabamento, marcenaria e iluminação que trabalhamos. Escolha um ponto de partida e adaptamos às suas medidas.</p>
+        <p style="font-size:15px;line-height:1.6;color:#77746E;text-wrap:pretty">Projetos criados por nós para inspirar o modelo e a cor da sua cozinha. Escolha um ponto de partida e adaptamos às suas medidas.</p>
       </div>
       <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:clamp(16px,2vw,26px)">
         <article style="display:flex;flex-direction:column;background:#FFFFFF;border:1px solid rgba(26,26,24,0.1);border-radius:3px;overflow:hidden">
@@ -188,7 +189,6 @@ img{display:block}
               <source type="image/webp" srcset="assets/cozinha-planejada-cinza-modulo-madeira-600.webp 600w, assets/cozinha-planejada-cinza-modulo-madeira.webp 1080w" sizes="(max-width:820px) 50vw, 33vw">
               <img src="assets/cozinha-planejada-cinza-modulo-madeira.jpg" alt="Cozinha planejada em cinza fosco com módulo amadeirado e prateleira iluminada" width="1080" height="1350" loading="lazy" style="width:100%;height:auto;aspect-ratio:4/5;object-fit:cover;background:#EFEBE5">
             </picture>
-            <span style="position:absolute;top:10px;left:10px;font-size:10px;letter-spacing:0.14em;text-transform:uppercase;color:#FAF8F5;background:rgba(26,26,24,0.72);backdrop-filter:blur(6px);padding:5px 9px;border-radius:2px">Imagem ilustrativa</span>
           </div>
           <div style="display:flex;flex-direction:column;gap:9px;padding:18px 18px 20px;flex:1">
             <span style="font-size:10.5px;letter-spacing:0.2em;text-transform:uppercase;color:#9E4E2C">Compacta</span>
@@ -204,7 +204,6 @@ img{display:block}
               <source type="image/webp" srcset="assets/cozinha-planejada-grafite-prateleira-600.webp 600w, assets/cozinha-planejada-grafite-prateleira.webp 1080w" sizes="(max-width:820px) 50vw, 33vw">
               <img src="assets/cozinha-planejada-grafite-prateleira.jpg" alt="Cozinha planejada em grafite fosco com prateleira em madeira iluminada e torre de forno" width="1080" height="1350" loading="lazy" style="width:100%;height:auto;aspect-ratio:4/5;object-fit:cover;background:#EFEBE5">
             </picture>
-            <span style="position:absolute;top:10px;left:10px;font-size:10px;letter-spacing:0.14em;text-transform:uppercase;color:#FAF8F5;background:rgba(26,26,24,0.72);backdrop-filter:blur(6px);padding:5px 9px;border-radius:2px">Imagem ilustrativa</span>
           </div>
           <div style="display:flex;flex-direction:column;gap:9px;padding:18px 18px 20px;flex:1">
             <span style="font-size:10.5px;letter-spacing:0.2em;text-transform:uppercase;color:#9E4E2C">Tom escuro</span>
@@ -220,7 +219,6 @@ img{display:block}
               <source type="image/webp" srcset="assets/cozinha-planejada-off-white-nichos-600.webp 600w, assets/cozinha-planejada-off-white-nichos.webp 1080w" sizes="(max-width:820px) 50vw, 33vw">
               <img src="assets/cozinha-planejada-off-white-nichos.jpg" alt="Cozinha planejada off-white com nichos abertos em madeira e torre de forno" width="1080" height="1350" loading="lazy" style="width:100%;height:auto;aspect-ratio:4/5;object-fit:cover;background:#EFEBE5">
             </picture>
-            <span style="position:absolute;top:10px;left:10px;font-size:10px;letter-spacing:0.14em;text-transform:uppercase;color:#FAF8F5;background:rgba(26,26,24,0.72);backdrop-filter:blur(6px);padding:5px 9px;border-radius:2px">Imagem ilustrativa</span>
           </div>
           <div style="display:flex;flex-direction:column;gap:9px;padding:18px 18px 20px;flex:1">
             <span style="font-size:10.5px;letter-spacing:0.2em;text-transform:uppercase;color:#9E4E2C">Neutra</span>
@@ -236,7 +234,6 @@ img{display:block}
               <source type="image/webp" srcset="assets/cozinha-planejada-taupe-ilha-central-600.webp 600w, assets/cozinha-planejada-taupe-ilha-central.webp 1080w" sizes="(max-width:820px) 50vw, 33vw">
               <img src="assets/cozinha-planejada-taupe-ilha-central.jpg" alt="Cozinha planejada em taupe fosco com ilha central, bancada em pedra e banquetas" width="1080" height="1350" loading="lazy" style="width:100%;height:auto;aspect-ratio:4/5;object-fit:cover;background:#EFEBE5">
             </picture>
-            <span style="position:absolute;top:10px;left:10px;font-size:10px;letter-spacing:0.14em;text-transform:uppercase;color:#FAF8F5;background:rgba(26,26,24,0.72);backdrop-filter:blur(6px);padding:5px 9px;border-radius:2px">Imagem ilustrativa</span>
           </div>
           <div style="display:flex;flex-direction:column;gap:9px;padding:18px 18px 20px;flex:1">
             <span style="font-size:10.5px;letter-spacing:0.2em;text-transform:uppercase;color:#9E4E2C">Com ilha</span>
@@ -583,7 +580,7 @@ img{display:block}
         <a href="https://wa.me/5543996636876?text=Ol%C3%A1!%20Vim%20pela%20p%C3%A1gina%20de%20cozinhas%20planejadas%20da%20Vila%20Fonseca.%20Gostaria%20de%20falar%20sobre%20um%20projeto%20de%20cozinha%20planejada." target="_blank" rel="noopener" data-cta="cta_whatsapp_footer" onclick="trackWa(event)" style="font-size:14px;color:#9E4E2C">WhatsApp (43) 99663-6876</a>
       </div>
     </div>
-    <p style="max-width:1360px;margin:26px auto 0;font-size:12px;line-height:1.6;color:#6B6862">Imagens ilustrativas, usadas como referência de acabamento e composição.</p>
+    <p style="max-width:1360px;margin:26px auto 0;font-size:12px;line-height:1.6;color:#6B6862">Imagens ilustrativas, usadas como inspiração de modelo, acabamento e cor.</p>
   </footer>
 
   <a href="https://wa.me/5543996636876?text=Ol%C3%A1!%20Vim%20pela%20p%C3%A1gina%20de%20cozinhas%20planejadas%20da%20Vila%20Fonseca.%20Gostaria%20de%20solicitar%20um%20or%C3%A7amento%20de%20cozinha%20planejada." target="_blank" rel="noopener" class="only-desktop" id="cta_whatsapp_sticky" data-cta="cta_whatsapp_sticky" onclick="trackWa(event)" aria-label="Solicitar orçamento pelo WhatsApp" style="position:fixed;right:24px;bottom:24px;z-index:50;width:54px;height:54px;border-radius:50%;background:#9E4E2C;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 26px rgba(26,26,24,0.22)">
@@ -641,7 +638,7 @@ function trackView() {
 }
 // Vídeo do topo: a capa aparece na hora; o vídeo só baixa depois da página pronta e quando está na tela.
 // Tenta tocar com som. Se o navegador bloquear, toca mudo e liga o som no primeiro gesto que ele aceitar,
-// sem pedir nada. O botão "Tirar som" só aparece com o som ligado.
+// e mostra "Toque para ativar o som" enquanto estiver mudo.
 // O volume baixa conforme o vídeo sai da tela.
 (function () {
   var caixa = document.getElementById('video-topo'), v = caixa.querySelector('video'), som = document.getElementById('video-som');
@@ -676,6 +673,7 @@ function trackView() {
   }
   function mostrarEstado() {
     caixa.classList.toggle('com-som', !v.muted);
+    caixa.classList.toggle('sem-som', v.muted);
   }
   function ligarSom() {
     v.muted = false;
@@ -688,7 +686,7 @@ function trackView() {
   function primeiroToque(e) {
     var carregado = v.getAttribute('src');
     if (desligou || (carregado && !v.muted) || (poupar && !carregado)) return;
-    if (e.target.closest && e.target.closest('#video-som, a[href*="wa.me/"]')) return;
+    if (e.target.closest && e.target.closest('#video-som, #video-ativar, a[href*="wa.me/"]')) return;
     if (!liberado()) return;
     if (noVideo && carregado) { ligarSom(); return; }
     // Tocou antes de o vídeo aparecer: deixa o som liberado para quando ele entrar na tela
@@ -729,6 +727,12 @@ function trackView() {
     v.muted = true;
     mostrarEstado();
   });
+  document.getElementById('video-ativar').addEventListener('click', function () {
+    desligou = false;
+    if (v.readyState) v.currentTime = 0;
+    ligarSom();
+  });
+  if (poupar) mostrarEstado();
   window.addEventListener('scroll', pedir, { passive: true });
   window.addEventListener('resize', pedir);
   document.addEventListener('visibilitychange', function () {
@@ -744,7 +748,11 @@ function trackView() {
         else tocar();
       }
       else if (!noVideo && v.muted) v.pause();
-      else pedir();
+      else {
+        pedir();
+        // Garante a pausa mesmo se a página estiver ocupada carregando fotos
+        setTimeout(function () { if (!noVideo) v.pause(); }, 800);
+      }
     }, { threshold: [0, 0.25] }).observe(caixa);
   }
   if (document.readyState === 'complete') observar(); else window.addEventListener('load', observar);
