@@ -57,7 +57,9 @@ img{display:block}
 .video-topo.tocando video{opacity:1}
 .video-botoes{position:absolute;left:12px;right:12px;top:12px;display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 #video-dica{font-size:13px;line-height:1.3;color:#1A1A18;background:rgba(250,248,245,0.88);padding:7px 11px;border-radius:2px;opacity:0;visibility:hidden;transition:opacity .6s,visibility .6s}
-.com-som #video-dica,.espera-toque #video-dica{opacity:1;visibility:visible}
+.com-som #video-dica{opacity:1;visibility:visible}
+#video-som{visibility:hidden}
+.com-som #video-som{visibility:visible}
 .com-som.ja-rolou #video-dica{opacity:0;visibility:hidden}
 .video-botoes button{min-height:44px;padding:0 16px;font:500 14px 'Archivo',system-ui,sans-serif;color:#FFFFFF;background:rgba(26,26,24,0.78);border:0;border-radius:2px;cursor:pointer}
 .video-botoes button:focus-visible{outline:2px solid #FFFFFF;outline-offset:-4px}
@@ -126,7 +128,7 @@ img{display:block}
           </picture>
           <video muted loop playsinline preload="none" data-src="assets/cozinha-planejada-video-completo.mp4" aria-label="Vídeo de cozinha e banheiro planejados: armários, gavetas e portas"></video>
           <div class="video-botoes">
-            <button type="button" id="video-som">Ativar som</button>
+            <button type="button" id="video-som">Tirar som</button>
             <p id="video-dica">Role para baixar o som ↓</p>
           </div>
         </div>
@@ -638,12 +640,13 @@ function trackView() {
   if (typeof window.gtag === 'function') window.gtag('event', 'view_projects', { 'event_category': 'engagement', 'event_label': 'cta_ver_projetos' });
 }
 // Vídeo do topo: a capa aparece na hora; o vídeo só baixa depois da página pronta e quando está na tela.
-// Tenta tocar com som. Se o navegador bloquear, toca mudo e liga o som no primeiro toque da pessoa na página.
+// Tenta tocar com som. Se o navegador bloquear, toca mudo e liga o som no primeiro gesto que ele aceitar,
+// sem pedir nada. O botão "Tirar som" só aparece com o som ligado.
 // O volume baixa conforme o vídeo sai da tela.
 (function () {
-  var caixa = document.getElementById('video-topo'), v = caixa.querySelector('video'), som = document.getElementById('video-som'), dica = document.getElementById('video-dica');
+  var caixa = document.getElementById('video-topo'), v = caixa.querySelector('video'), som = document.getElementById('video-som');
   var rede = navigator.connection || {}, noVideo = false, volumeDireto = true, ctx, ganho, atual = 0, quadro = 0;
-  var desligou = ler('vf_som') === '0', toqueY = 0, ouviu = false, ultimo = 0;
+  var desligou = false, ouviu = false, ultimo = 0;
   var poupar = rede.saveData || /2g/.test(rede.effectiveType || '') || matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   // No iPhone a página não consegue mudar o volume do vídeo; nesse caso o som passa pelo Web Audio
@@ -672,10 +675,7 @@ function trackView() {
     pedir();
   }
   function mostrarEstado() {
-    som.textContent = v.muted ? 'Ativar som' : 'Tirar som';
     caixa.classList.toggle('com-som', !v.muted);
-    caixa.classList.toggle('espera-toque', v.muted && !desligou);
-    if (!desligou) dica.textContent = v.muted ? 'Toque na página para ouvir' : 'Role para baixar o som ↓';
   }
   function ligarSom() {
     v.muted = false;
@@ -683,13 +683,13 @@ function trackView() {
     atual = 0;
     tocar();
   }
+  function liberado() { return !navigator.userActivation || navigator.userActivation.hasBeenActive; }
   // Primeiro toque ou tecla em qualquer lugar da página, menos nos botões de WhatsApp
   function primeiroToque(e) {
     var carregado = v.getAttribute('src');
     if (desligou || (carregado && !v.muted) || (poupar && !carregado)) return;
     if (e.target.closest && e.target.closest('#video-som, a[href*="wa.me/"]')) return;
-    if (e.type === 'touchend' && Math.abs(window.scrollY - toqueY) > 10) return;
-    if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return;
+    if (!liberado()) return;
     if (noVideo && carregado) { ligarSom(); return; }
     // Tocou antes de o vídeo aparecer: deixa o som liberado para quando ele entrar na tela
     v.muted = false;
@@ -702,8 +702,7 @@ function trackView() {
       v.pause();
     }
   }
-  document.addEventListener('touchstart', function () { toqueY = window.scrollY; }, { passive: true });
-  ['touchend', 'click', 'keydown'].forEach(function (t) { document.addEventListener(t, primeiroToque); });
+  ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'].forEach(function (t) { document.addEventListener(t, primeiroToque, { passive: true }); });
   // 1 com o vídeo quase todo na tela, 0 quando ele sai
   function alvo() {
     var r = caixa.getBoundingClientRect(), alto = window.innerHeight;
@@ -726,15 +725,9 @@ function trackView() {
 
   v.addEventListener('playing', function () { caixa.classList.add('tocando'); });
   som.addEventListener('click', function () {
-    desligou = v.getAttribute('src') ? !v.muted : false;
-    guardar('vf_som', desligou ? '0' : '1');
-    if (!desligou) {
-      if (v.readyState) v.currentTime = 0;
-      ligarSom();
-    } else {
-      v.muted = true;
-      mostrarEstado();
-    }
+    desligou = true;
+    v.muted = true;
+    mostrarEstado();
   });
   window.addEventListener('scroll', pedir, { passive: true });
   window.addEventListener('resize', pedir);
@@ -746,7 +739,10 @@ function trackView() {
     new IntersectionObserver(function (itens) {
       var i = itens[itens.length - 1], carregado = v.getAttribute('src');
       noVideo = i.isIntersecting;
-      if (noVideo && (carregado || (!poupar && i.intersectionRatio >= 0.25))) { tocar(); pedir(); }
+      if (noVideo && (carregado || (!poupar && i.intersectionRatio >= 0.25))) {
+        if (carregado && v.muted && !desligou && navigator.userActivation && liberado()) ligarSom();
+        else tocar();
+      }
       else if (!noVideo && v.muted) v.pause();
       else pedir();
     }, { threshold: [0, 0.25] }).observe(caixa);
